@@ -121,6 +121,10 @@ docker run   --rm   -e OUTPUT_DIR=/output   -v $(pwd)/output:/output   nginx-bui
 sha256sum -c nginx-*.sha256
 ```
 
+## 正向代理 CONNECT 验证
+
+在 Linux 测试机上验证 Nginx 1.30.8 的 CONNECT 隧道、HTTPS 响应、TLS 证书校验及 405 对照结果。见 [验证指南](docs/verification/verify-nginx-1.30.8-connect.html)。
+
 ## GitHub Actions
 
 支持：
