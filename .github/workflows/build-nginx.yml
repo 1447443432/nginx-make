@@ -236,9 +236,11 @@ jobs:
             echo "- Tag: \`${{ needs.resolve.outputs.release_tag }}\`"
             echo "- URL: ${RELEASE_URL}"
             echo
-            echo "| Asset | Download URL |"
-            echo "|---|---|"
-            jq -r '.[] | "| \(.name) | \(.browser_download_url) |"' <<<"${RELEASE_ASSETS}"
+            echo "| Asset | Download URL | Package SHA256 |"
+            echo "|---|---|---|"
+            jq -r '.[]
+              | (if (.name | endswith(".tar.gz")) then (.digest // "—") else "—" end) as $sha256
+              | "| \(.name) | \(.browser_download_url) | \($sha256) |"' <<<"${RELEASE_ASSETS}"
           } >>"${GITHUB_STEP_SUMMARY}"
 
   sync-hap:

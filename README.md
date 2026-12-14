@@ -37,7 +37,7 @@
 
 默认版本：
 
-    nginx 1.30.6
+    nginx 1.31.11
 
 版本配置：
 
@@ -46,7 +46,7 @@
 示例：
 
 ``` bash
-NGINX_VERSION=1.30.6
+NGINX_VERSION=1.31.11
 ```
 
 ## 包含模块
@@ -85,10 +85,10 @@ NGINX_VERSION=1.30.6
 ./build-nginx.sh arm64
 ```
 
-指定版本：
+指定其他版本：
 
 ``` bash
-./build-nginx.sh amd64 1.31.3
+./build-nginx.sh amd64 1.30.8
 ```
 
 ## Docker 构建
@@ -110,8 +110,8 @@ docker run   --rm   -e OUTPUT_DIR=/output   -v $(pwd)/output:/output   nginx-bui
 示例：
 
     output/
-    ├── nginx-1.30.6-glibc2.17-amd64.tar.gz
-    ├── nginx-1.30.6-glibc2.17-amd64.tar.gz.sha256
+    ├── nginx-1.31.11-glibc2.17-amd64.tar.gz
+    ├── nginx-1.31.11-glibc2.17-amd64.tar.gz.sha256
     ├── build-info.txt
     └── build.log
 
@@ -150,13 +150,13 @@ JSON 字符串传递多个下载地址：
 {
   "project_name": "nginx",
   "repository": "1447443432/nginx-make",
-  "version": "1.30.6",
-  "tag": "nginx-1.30.6",
-  "release_url": "https://github.com/1447443432/nginx-make/releases/tag/nginx-1.30.6",
-  "amd64_name": "nginx-1.30.6-glibc2.17-amd64.tar.gz",
+  "version": "1.31.11",
+  "tag": "nginx-1.31.11",
+  "release_url": "https://github.com/1447443432/nginx-make/releases/tag/nginx-1.31.11",
+  "amd64_name": "nginx-1.31.11-glibc2.17-amd64.tar.gz",
   "amd64_url": "https://example.com/nginx-amd64.tar.gz",
   "amd64_sha256": "sha256-value",
-  "arm64_name": "nginx-1.30.6-glibc2.17-arm64.tar.gz",
+  "arm64_name": "nginx-1.31.11-glibc2.17-arm64.tar.gz",
   "arm64_url": "https://example.com/nginx-arm64.tar.gz",
   "arm64_sha256": "sha256-value",
   "attachment_urls": "[\"https://example.com/nginx-amd64.tar.gz\",\"https://example.com/nginx-arm64.tar.gz\"]",

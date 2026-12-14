@@ -1,1 +1,2 @@
 docs/verification/verify-nginx-connect.sh text eol=lf
+config/nginx-version.conf text eol=lf

@@ -5,7 +5,7 @@ set -e
 
 PLATFORM=${PLATFORM:-github}
 
-VERSION=${VERSION:-v1.30.4}
+VERSION=${VERSION:-v1.31.11}
 
 
 OWNER=${OWNER}
