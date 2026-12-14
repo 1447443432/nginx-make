@@ -42,7 +42,7 @@
             <dt>记录时间</dt>
             <dd><time datetime="2026-12-14T09:52+08:00">2026-12-14 09:52（UTC+08:00）</time></dd>
             <dt>最后更新时间</dt>
-            <dd><time datetime="2026-12-14T09:52+08:00">2026-12-14 09:52（UTC+08:00）</time></dd>
+            <dd><time datetime="2026-12-14T10:03+08:00">2026-12-14 10:03（UTC+08:00）</time></dd>
           </dl>
 
           <h4>环境和现象</h4>
@@ -65,7 +65,8 @@ if (cscf != NULL) {
           <ul>
             <li>本地已验证 1.30.0、1.30.6、1.30.7 和 1.30.8 的补丁应用流程，以及 1.30.8 关闭 CONNECT 模块时的补丁分支。</li>
             <li>本地已核对最终补丁应用后的模块 C 源码，与社区标签 <code>1.30.1</code> 的对应源码仅有空白差异。</li>
-            <li>待在 Linux 上完成重新构建和运行验证。候选包需先通过 <code>nginx -t</code>，再用现有配置确认允许的请求收到 <code>200 Connection Established</code>、完成 TLS 握手且目标站正常响应，并确认现有规则禁止的请求仍被拒绝。</li>
+            <li><a href="https://github.com/1447443432/nginx-make/actions/runs/49195332774">GitHub Actions 构建 49195332774</a> 基于修复提交 <code>c10d894</code> 生成 1.30.8 的 Linux amd64 和 arm64 候选包。两种架构都通过 SHA256 校验和 <code>nginx -t</code>。启用 CONNECT 的测试监听收到隧道状态 200、目标 HTTPS 状态 200 且 TLS 证书校验通过，未配置 <code>proxy_connect;</code> 的测试监听返回 405。</li>
+            <li>待使用现场配置验证允许的 HTTPS 请求和现有规则禁止的请求。候选包保存在 Actions 产物中。</li>
           </ul>
         </article>
       </section>
