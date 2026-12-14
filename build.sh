@@ -350,7 +350,14 @@ apply_patch()
 
     if [ "${ENABLE_PROXY_CONNECT}" = "true" ]; then
         patch -p1 \
-        < "${BASE_DIR}/${PROXY_PATCH}"
+        < "${BASE_DIR}/${PROXY_PATCH}" || return
+
+        case "${NGINX_VERSION}" in
+            1.30.*)
+                patch -d "${BASE_DIR}/nginx-modules/ngx_http_proxy_connect_module-${PROXY_CONNECT_VERSION}" -p1 \
+                < "${BASE_DIR}/docker/patches/proxy_connect/proxy_connect_allow_connect_130.patch" || return
+                ;;
+        esac
     fi
 
     if [ "${ENABLE_UPSTREAM_CHECK}" = "true" ]; then

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nginx-make 问题记录</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; font: 1rem/1.65 system-ui, sans-serif; }
+    .layout { display: grid; grid-template-columns: 15rem minmax(0, 52rem); gap: 2rem; padding: 2rem; }
+    nav { position: sticky; top: 2rem; align-self: start; }
+    h1, h2, h3, h4 { line-height: 1.3; }
+    h1 { margin-top: 0; }
+    a { overflow-wrap: anywhere; }
+    dt { font-weight: 600; }
+    dd { margin: 0 0 .5rem; }
+    pre { overflow-x: auto; padding: .75rem 1rem; background: color-mix(in srgb, CanvasText 8%, Canvas); }
+    @media (max-width: 48rem) {
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+      nav { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav aria-label="问题目录">
+      <h2>目录</h2>
+      <h3><a href="#date-unknown">日期未知</a></h3>
+      <ul>
+        <li><a href="#nginx-130-connect-405">Nginx 1.30.8 正向代理 CONNECT 返回 405</a></li>
+      </ul>
+    </nav>
+    <main>
+      <h1>nginx-make 问题记录</h1>
+      <section aria-labelledby="date-unknown">
+        <h2 id="date-unknown">日期未知</h2>
+        <article aria-labelledby="nginx-130-connect-405">
+          <h3 id="nginx-130-connect-405">Nginx 1.30.8 正向代理 CONNECT 返回 405</h3>
+          <dl>
+            <dt>发现时间</dt>
+            <dd>日期和具体时间未知（项目记录使用 UTC+08:00）</dd>
+            <dt>记录时间</dt>
+            <dd><time datetime="2026-12-14T09:52+08:00">2026-12-14 09:52（UTC+08:00）</time></dd>
+            <dt>最后更新时间</dt>
+            <dd><time datetime="2026-12-14T09:52+08:00">2026-12-14 09:52（UTC+08:00）</time></dd>
+          </dl>
+
+          <h4>环境和现象</h4>
+          <p>Nginx 1.30.8 编入 <code>ngx_http_proxy_connect_module</code> 0.0.7，代理 <code>server</code> 已配置 <code>proxy_connect;</code>。客户端通过该正向代理访问 HTTPS 站点时，HTTP/1.1 CONNECT 请求返回以下状态码。现有 1.30.8 Release 的 amd64 和 arm64 两种产物都使用该模块版本。</p>
+          <pre><code>405</code></pre>
+          <p>状态码来自问题反馈，原始响应和现场日志未提供。</p>
+
+          <h4>根因和排查证据</h4>
+          <p>Nginx 核心在处理请求头时要求 CONNECT 使用 HTTP/1.1，且对应的 <code>server</code> 配置中 <code>allow_connect</code> 为真，否则返回 <code>NGX_HTTP_NOT_ALLOWED</code>（405）。原版 0.0.7 在解析 <code>proxy_connect;</code> 时只设置模块自己的 <code>accept_connect</code>，缺少核心需要的 <code>allow_connect</code>，请求因此在进入代理处理阶段前被拒绝。</p>
+          <p>仓库的 <a href="../../docker/patches/proxy_connect/proxy_connect_rewrite_130.patch">Nginx 核心补丁</a> 与社区标签 <code>1.30.1</code> 的 <code>proxy_connect_rewrite_103001.patch</code> 字节一致。缺失的模块改动来自社区提交 <code>9fb5e1e8b3d2483ef686b2cf5f440550ed823f9f</code>。</p>
+
+          <h4>修复</h4>
+          <p><a href="../../build.sh">build.sh</a> 在启用 CONNECT 模块且 Nginx 版本为 1.30.x 时，给已解压的 0.0.7 模块源码应用 <a href="../../docker/patches/proxy_connect/proxy_connect_allow_connect_130.patch">模块补丁</a>。补丁在 <code>ngx_http_proxy_connect()</code> 解析配置指令时设置当前 <code>server</code> 的核心标志。重新编译后，<code>nginx.conf</code> 继续使用 <code>proxy_connect;</code>。</p>
+          <pre><code>cscf = ngx_http_conf_get_module_srv_conf(cf, ngx_http_core_module);
+if (cscf != NULL) {
+    cscf-&gt;allow_connect = 1;
+}</code></pre>
+
+          <h4>验证状态</h4>
+          <ul>
+            <li>本地已验证 1.30.0、1.30.6、1.30.7 和 1.30.8 的补丁应用流程，以及 1.30.8 关闭 CONNECT 模块时的补丁分支。</li>
+            <li>本地已核对最终补丁应用后的模块 C 源码，与社区标签 <code>1.30.1</code> 的对应源码仅有空白差异。</li>
+            <li>待在 Linux 上完成重新构建和运行验证。候选包需先通过 <code>nginx -t</code>，再用现有配置确认允许的请求收到 <code>200 Connection Established</code>、完成 TLS 握手且目标站正常响应，并确认现有规则禁止的请求仍被拒绝。</li>
+          </ul>
+        </article>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
