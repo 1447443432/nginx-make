@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nginx 1.31.11 正向代理 CONNECT 验证</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 52rem; margin: auto; padding: 1.5rem; font: 1rem/1.65 system-ui, sans-serif; }
+    pre { overflow-x: auto; padding: 1rem; background: color-mix(in srgb, CanvasText 8%, Canvas); }
+    p code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nginx 1.31.11 正向代理 CONNECT 验证</h1>
+    <p>截至 <time datetime="2026-12-14">2026-12-14</time>，<a href="https://nginx.org/en/download.html">Nginx 官方下载页</a>列出的主线版本为 1.31.11。本页验证本仓库编入的 <code>ngx_http_proxy_connect_module</code>，配置指令为 <code>proxy_connect;</code>。</p>
+
+    <h2>构建候选包</h2>
+    <p>在有 Docker 的 Linux 构建机上，从仓库根目录运行以下命令。amd64 对应 <code>x86_64</code>，arm64 对应 <code>aarch64</code>。需要两种包时，在各自架构的环境上构建。</p>
+    <pre><code># amd64
+ENABLE_PROXY_CONNECT=true bash build-nginx.sh amd64 1.31.11
+
+# arm64
+ENABLE_PROXY_CONNECT=true bash build-nginx.sh arm64 1.31.11</code></pre>
+    <p>安装包和同名的 <code>.sha256</code> 在 <code>output/</code>。复制到测试机时保持两个文件在同一目录。这里使用本仓库构建的安装包，官方 <code>ngx_http_tunnel_module</code> 使用 <code>tunnel_pass;</code>，有自己的<a href="https://nginx.org/en/docs/http/ngx_http_tunnel_module.html">配置说明</a>。</p>
+
+    <h2>运行回环验证</h2>
+    <p>在 Linux 测试机使用 <a href="verify-nginx-connect.sh">同一份验证脚本</a>。示例假设在仓库根目录执行，安装包使用仓库默认的 glibc 2.17 构建环境。若输出文件名不同，用实际文件名并保持校验文件与之对应。</p>
+    <pre><code>bash docs/verification/verify-nginx-connect.sh \
+  output/nginx-1.31.11-glibc2.17-amd64.tar.gz</code></pre>
+    <p>在 arm64 测试机将文件名中的 <code>amd64</code> 改为 <code>arm64</code>。如果只上传了脚本、安装包和校验文件，在上传目录执行 <code>bash verify-nginx-connect.sh nginx-1.31.11-glibc2.17-amd64.tar.gz</code>。测试机需要 Bash、OpenSSL、curl、tar 和 GNU coreutils。</p>
+    <p>脚本核对 SHA256 和二进制版本，再在临时目录运行 <code>nginx -t</code>，启动独立的回环测试实例。默认使用 <code>127.0.0.1</code> 的三个端口 <code>13128</code>、<code>13129</code> 和 <code>19443</code>。如遇冲突，可分别设置 <code>NGINX_CONNECT_PROXY_PORT</code>、<code>NGINX_CONNECT_DISABLED_PORT</code>、<code>NGINX_CONNECT_TLS_PORT</code>。</p>
+
+    <h2>预期结果</h2>
+    <pre><code>CONNECT status, origin status, TLS verification result: 200 200 0
+CONNECT status on listener without proxy_connect: 405
+
+PASS：CONNECT 隧道、HTTPS 响应、TLS 证书校验和 405 对照检查均通过。</code></pre>
+    <p><code>200 200 0</code> 表示创建隧道、目标 HTTPS 服务返回 200、TLS 证书校验通过。未配置 <code>proxy_connect;</code> 的对照监听应返回 405。启用 CONNECT 的监听出现 405 时，脚本会打印请求行和 Nginx 日志，用于检查实际命中的监听和配置。</p>
+
+    <h2>当前核验范围</h2>
+    <p>已在官方 1.31.11 源码上执行仓库构建脚本的补丁应用阶段，确认 CONNECT 和 upstream check 的补丁都能应用。第三方模块编入后，本仓库的 <a href="../../docker/patches/proxy_connect/proxy_connect_rewrite_131.patch">1.31.x 补丁</a> 会跳过核心的 <code>allow_connect</code> 检查，CONNECT 是否启用由模块配置决定。1.31.11 Linux 二进制的构建和运行实测仍待完成。</p>
+  </main>
+</body>
+</html>

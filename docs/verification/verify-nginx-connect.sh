@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-package=$(realpath "${1:?Usage: bash verify-nginx-1.30.8-connect.sh /path/to/nginx-1.30.8-*.tar.gz}")
+package=$(realpath "${1:?Usage: bash verify-nginx-connect.sh /path/to/nginx-VERSION-glibcVERSION-ARCH.tar.gz}")
 package_name=$(basename "$package")
 read -r expected_digest expected_name < "${package}.sha256"
 digest_line=$(cd "$(dirname "$package")" && sha256sum -- "$package_name")
@@ -23,10 +23,11 @@ case "$(uname -m)" in
     aarch64) arch=arm64 ;;
     *) printf 'Unsupported architecture: %s\n' "$(uname -m)" >&2; exit 1 ;;
 esac
-[[ "$package_name" == nginx-1.30.8-glibc*-"$arch".tar.gz ]] || {
-    printf 'Expected a Linux nginx 1.30.8 package for %s\n' "$arch" >&2
+[[ "$package_name" =~ ^nginx-(1\.30\.8|1\.31\.[0-9]+)-glibc[0-9]+\.[0-9]+-${arch}\.tar\.gz$ ]] || {
+    printf 'Expected a Linux nginx 1.30.8 or 1.31.x package for %s\n' "$arch" >&2
     exit 1
 }
+package_version=${BASH_REMATCH[1]}
 
 work=$(mktemp -d)
 proxy_port=${NGINX_CONNECT_PROXY_PORT:-13128}
@@ -64,7 +65,12 @@ trap cleanup EXIT
 tar -xzf "$package" -C "$work"
 prefix="$work/nginx"
 nginx="$prefix/sbin/nginx"
-"$nginx" -V
+version_info=$("$nginx" -V 2>&1)
+printf '%s\n' "$version_info"
+if [[ "${version_info%%$'\n'*}" != "nginx version: nginx/$package_version" ]]; then
+    printf 'The embedded nginx version does not match %s.\n' "$package_name" >&2
+    exit 1
+fi
 
 cat > "$work/cert.cnf" <<'EOF'
 [req]

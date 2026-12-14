@@ -14,7 +14,7 @@
 <body>
   <main>
     <h1>Nginx 1.30.8 正向代理 CONNECT 验证</h1>
-    <p>用 <a href="verify-nginx-1.30.8-connect.sh">验证脚本</a> 检查带 <code>allow_connect</code> 修复的安装包。<a href="https://github.com/1447443432/nginx-make/releases/tag/nginx-1.30.8">下载 Release</a> · <a href="../issues/index.html#nginx-130-connect-405">405 问题记录</a></p>
+    <p>用 <a href="verify-nginx-connect.sh">验证脚本</a> 检查带 <code>allow_connect</code> 修复的安装包。<a href="https://github.com/1447443432/nginx-make/releases/tag/nginx-1.30.8">下载 Release</a> · <a href="../issues/index.html#nginx-130-connect-405">405 问题记录</a></p>
 
     <h2>准备安装包</h2>
     <p>在 Linux 测试机用 <code>uname -m</code> 查看架构。<code>x86_64</code> 选 amd64，<code>aarch64</code> 选 arm64。将安装包和同名的 <code>.sha256</code> 放在同一目录。测试机需要 Bash、OpenSSL、curl、tar 和 GNU coreutils。</p>
@@ -24,10 +24,10 @@ arm64  18b4408e51d20b38575ae3ae562cad6ee0171f1c89fa5b74a86844c17dee7fdd</code></
 
     <h2>运行回环测试</h2>
     <p>在 Linux 上从仓库根目录执行。示例使用 amd64 和 <code>tmp/nginx-1.30.8-release/</code> 下的安装包，按实际架构和下载路径调整。</p>
-    <pre><code>bash docs/verification/verify-nginx-1.30.8-connect.sh \
+    <pre><code>bash docs/verification/verify-nginx-connect.sh \
   tmp/nginx-1.30.8-release/nginx-1.30.8-glibc2.17-amd64.tar.gz</code></pre>
     <p>如果仓库在 Windows 上，把脚本、安装包和校验文件一起上传到已有的 Linux 测试机。在上传目录执行以下命令。</p>
-    <pre><code>bash verify-nginx-1.30.8-connect.sh nginx-1.30.8-glibc2.17-amd64.tar.gz</code></pre>
+    <pre><code>bash verify-nginx-connect.sh nginx-1.30.8-glibc2.17-amd64.tar.gz</code></pre>
     <p>脚本在临时目录解包并运行 <code>nginx -t</code>，使用独立配置、PID 和日志启动候选 Nginx。三个测试监听仅绑定 <code>127.0.0.1</code>，脚本退出时只停止它启动的测试进程。默认端口是 <code>13128</code>、<code>13129</code> 和 <code>19443</code>。若端口被占用，可分别用 <code>NGINX_CONNECT_PROXY_PORT</code>、<code>NGINX_CONNECT_DISABLED_PORT</code>、<code>NGINX_CONNECT_TLS_PORT</code> 指定三个空闲端口。</p>
 
     <h2>判断是否通过</h2>
@@ -40,7 +40,7 @@ PASS：CONNECT 隧道、HTTPS 响应、TLS 证书校验和 405 对照检查均�
     <p>回环测试确认安装包的 CONNECT 行为。上线前还需用生产代理配置的副本验证实际客户端的 HTTPS 请求，以及现有访问规则要求拒绝的请求。</p>
 
     <h2>与 1.31.x 的区别</h2>
-    <p>本仓库的 <a href="../../docker/patches/proxy_connect/proxy_connect_rewrite_131.patch">1.31.x 补丁</a> 在编入第三方 CONNECT 模块时跳过核心的 <code>allow_connect</code> 检查，模块仍根据 <code>proxy_connect;</code> 决定是否接收 CONNECT。已在 1.31.0、1.31.3 和 1.31.11 源码核对补丁应用后的检查位置，对应二进制仍需单独验证。Nginx 1.31.0 起也提供使用 <code>tunnel_pass;</code> 的 <a href="https://nginx.org/en/docs/http/ngx_http_tunnel_module.html">官方隧道模块</a>。</p>
+    <p>本仓库的 <a href="../../docker/patches/proxy_connect/proxy_connect_rewrite_131.patch">1.31.x 补丁</a> 在编入第三方 CONNECT 模块时跳过核心的 <code>allow_connect</code> 检查，模块仍根据 <code>proxy_connect;</code> 决定是否接收 CONNECT。构建和复测步骤见 <a href="verify-nginx-1.31.11-connect.html">Nginx 1.31.11 验证指南</a>。</p>
   </main>
 </body>
 </html>
