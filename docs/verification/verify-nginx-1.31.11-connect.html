@@ -16,12 +16,12 @@
     <h1>Nginx 1.31.11 正向代理 CONNECT 验证</h1>
     <p>截至 <time datetime="2026-12-14">2026-12-14</time>，<a href="https://nginx.org/en/download.html">Nginx 官方下载页</a>列出的主线版本为 1.31.11。本页验证本仓库编入的 <code>ngx_http_proxy_connect_module</code>，配置指令为 <code>proxy_connect;</code>。</p>
 
-    <h2>获取候选包</h2>
-    <p>本次双架构候选包来自 <a href="https://github.com/1447443432/nginx-make/actions/runs/49199060478">GitHub Actions 构建 49199060478</a>。安装包和同名的 <code>.sha256</code> 按架构放在各自的产物目录中。在项目根目录执行以下命令，可以下载两个架构的产物。</p>
-    <pre><code>gh run download 49199060478 --repo 1447443432/nginx-make --pattern 'nginx-*' --dir tmp/nginx-1.31.11-actions</code></pre>
-    <p>已验证安装包的 SHA256 如下。</p>
-    <pre><code>amd64  92fb667613141c497cf8145d50e9b1bd96774cd9df0bb9e8bc062b74ac1f06c5
-arm64  89cf9e3000a0956a93b5d5791414e5da98639171cd346762b0d84377d914bf72</code></pre>
+    <h2>获取 Release 安装包</h2>
+    <p>从 <a href="https://github.com/1447443432/nginx-make/releases/tag/nginx-1.31.11">Nginx 1.31.11 Release</a> 下载对应架构的安装包和同名的 <code>.sha256</code> 文件。以下命令会把两种架构的安装包及校验文件放进一个新目录。</p>
+    <pre><code>gh release download nginx-1.31.11 --repo 1447443432/nginx-make --pattern 'nginx-1.31.11-glibc2.17-*' --dir tmp/nginx-1.31.11-release</code></pre>
+    <p>已发布安装包的 SHA256 如下。</p>
+    <pre><code>amd64  f5ef667b3635773fcab55e09411e1469d33a51663b7780e98ee7b0658ba65968
+arm64  eb7b58b7fa272248f8bf45a6f4f91c3e2c62e80986136dc2acf085efc2915bfb</code></pre>
 
     <h2>从源码构建</h2>
     <p>在有 Docker 的 Linux 构建机上，从仓库根目录运行以下命令。amd64 对应 <code>x86_64</code>，arm64 对应 <code>aarch64</code>。需要两种包时，在各自架构的环境上构建。</p>
@@ -37,9 +37,9 @@ ENABLE_PROXY_CONNECT=true bash build-nginx.sh arm64 1.31.11</code></pre>
     <pre><code>bash docs/verification/verify-nginx-connect.sh \
   output/nginx-1.31.11-glibc2.17-amd64.tar.gz</code></pre>
     <p>在 arm64 测试机将文件名中的 <code>amd64</code> 改为 <code>arm64</code>。如果只上传了脚本、安装包和校验文件，在上传目录执行 <code>bash verify-nginx-connect.sh nginx-1.31.11-glibc2.17-amd64.tar.gz</code>。测试机需要 Bash、OpenSSL、curl、tar 和 GNU coreutils。</p>
-    <p>如果仓库和下载的 Actions 产物在 Windows 上，可在项目根目录用 PowerShell 把三个文件一起传到 Linux 测试机。以 amd64 为例，先替换 SSH 登录名和主机名。</p>
+    <p>如果仓库和下载的 Release 安装包在 Windows 上，可在项目根目录用 PowerShell 把三个文件一起传到 Linux 测试机。以 amd64 为例，先替换 SSH 登录名和主机名。</p>
     <pre><code>$linuxTarget = 'USER@LINUX_TEST_HOST'
-$package = '.\tmp\nginx-1.31.11-actions\nginx-amd64\nginx-1.31.11-glibc2.17-amd64.tar.gz'
+$package = '.\tmp\nginx-1.31.11-release\nginx-1.31.11-glibc2.17-amd64.tar.gz'
 ssh $linuxTarget 'mkdir -p ~/nginx-connect-verify'
 scp .\docs\verification\verify-nginx-connect.sh $package "$package.sha256" "${linuxTarget}:~/nginx-connect-verify/"
 ssh $linuxTarget</code></pre>
@@ -56,7 +56,8 @@ PASS：CONNECT 隧道、HTTPS 响应、TLS 证书校验和 405 对照检查均�
     <p><code>200 200 0</code> 表示创建隧道、目标 HTTPS 服务返回 200、TLS 证书校验通过。未配置 <code>proxy_connect;</code> 的对照监听应返回 405。启用 CONNECT 的监听出现 405 时，脚本会打印请求行和 Nginx 日志，用于检查实际命中的监听和配置。</p>
 
     <h2>本次验证结果</h2>
-    <p><time datetime="2026-12-14">2026-12-14</time>，Actions 基于提交 <code>7764b7d</code> 构建的 amd64 和 arm64 安装包均通过 SHA256 校验、<code>nginx -t</code>、CONNECT 和 TLS 实测。两种架构的正常请求均返回 <code>200 200 0</code>，未启用 CONNECT 的对照监听均返回 <code>405</code>，脚本打印了 <code>PASS</code>。待用生产代理配置做现场复核。</p>
+    <p><time datetime="2026-12-14">2026-12-14</time>，<a href="https://github.com/1447443432/nginx-make/actions/runs/49201015781">完整发布运行 49201015781</a> 用默认配置构建了 1.31.11 的 amd64 和 arm64 安装包。两种架构均通过 SHA256 校验、<code>nginx -t</code>、CONNECT 和 TLS 实测。正常请求返回 <code>200 200 0</code>，对照监听返回 <code>405</code>，脚本打印了 <code>PASS</code>。Release 标签指向提交 <code>c206a4d</code>，HAP Webhook 返回 <code>status=1</code>，两种架构推送的 SHA256 均与 Release 一致。</p>
+    <p>此前的独立验证运行 <a href="https://github.com/1447443432/nginx-make/actions/runs/49199060478">49199060478</a> 使用另外一次构建的同名候选包。复测正式发布版本时，以本页列出的 Release SHA256 为准。待用生产代理配置做现场复核。</p>
     <p>官方 1.31.11 源码已通过仓库的 CONNECT 和 upstream check 补丁应用阶段。第三方模块编入后，<a href="../../docker/patches/proxy_connect/proxy_connect_rewrite_131.patch">1.31.x 补丁</a> 会跳过核心的 <code>allow_connect</code> 检查，CONNECT 是否启用由模块配置决定。</p>
   </main>
 </body>
