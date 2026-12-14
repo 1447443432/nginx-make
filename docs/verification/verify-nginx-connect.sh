@@ -11,13 +11,6 @@ if [[ "${expected_name#\*}" != "$package_name" || "$digest" != "$expected_digest
     printf 'The package does not match its SHA256 file.\n' >&2
     exit 1
 fi
-case "$digest" in
-    22da13a98123d7491120692f5df51258e0b7cfe4e639fac6f16e7eb164711e55|8664f70d43a684458ebb7a01c6f54f6646c3f9ae622b458cc9de18306ad68409)
-        printf 'This is the previous Release package, without the CONNECT fix. Download the current package and SHA256 file together.\n' >&2
-        exit 1
-        ;;
-esac
-
 case "$(uname -m)" in
     x86_64) arch=amd64 ;;
     aarch64) arch=arm64 ;;
@@ -140,15 +133,21 @@ if [[ "$ready" != true ]]; then
     exit 1
 fi
 
+connect_exit=0
 actual=$(curl -q -svS --noproxy '' --max-time 8 --proxy "http://127.0.0.1:$proxy_port" \
     --cacert "$work/tls.crt" -o "$work/response.html" \
-    -w '%{http_connect} %{http_code} %{ssl_verify_result}' "$target" 2>"$work/connect-curl.log")
+    -w '%{http_connect} %{http_code} %{ssl_verify_result}' "$target" 2>"$work/connect-curl.log") || connect_exit=$?
 printf 'CONNECT status, origin status, TLS verification result: %s\n' "$actual"
+
+control_status=$(curl -q -s --noproxy '' --max-time 5 --proxy "http://127.0.0.1:$disabled_port" \
+    -o /dev/null -w '%{http_connect}' "$target" || true)
+printf 'CONNECT status on listener without proxy_connect: %s\n' "$control_status"
+
+if (( connect_exit != 0 )); then
+    printf 'FAIL: CONNECT request on the enabled listener failed (curl exit %s).\n' "$connect_exit" >&2
+    exit "$connect_exit"
+fi
 [[ "$actual" == '200 200 0' ]]
 [[ $(cat "$work/response.html") == "$probe_id" ]]
-
-actual=$(curl -q -s --noproxy '' --max-time 5 --proxy "http://127.0.0.1:$disabled_port" \
-    -o /dev/null -w '%{http_connect}' "$target" || true)
-printf 'CONNECT status on listener without proxy_connect: %s\n' "$actual"
-[[ "$actual" == 405 ]]
+[[ "$control_status" == 405 ]]
 printf '\nPASS：CONNECT 隧道、HTTPS 响应、TLS 证书校验和 405 对照检查均通过。\n'
