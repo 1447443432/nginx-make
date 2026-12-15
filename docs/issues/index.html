@@ -15,6 +15,7 @@
     dt { font-weight: 600; }
     dd { margin: 0 0 .5rem; }
     pre { overflow-x: auto; padding: .75rem 1rem; background: color-mix(in srgb, CanvasText 8%, Canvas); }
+    summary { cursor: pointer; }
     @media (max-width: 48rem) {
       .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
       nav { position: static; }
@@ -42,7 +43,7 @@
             <dt>记录时间</dt>
             <dd><time datetime="2026-12-14T09:52+08:00">2026-12-14 09:52（UTC+08:00）</time></dd>
             <dt>最后更新时间</dt>
-            <dd><time datetime="2026-12-14T10:19+08:00">2026-12-14 10:19（UTC+08:00）</time></dd>
+            <dd><time datetime="2026-12-14T18:31+08:00">2026-12-14 18:31（UTC+08:00）</time></dd>
           </dl>
 
           <h4>环境和现象</h4>
@@ -52,14 +53,35 @@
 
           <h4>根因和排查证据</h4>
           <p>Nginx 核心在处理请求头时要求 CONNECT 使用 HTTP/1.1，且对应的 <code>server</code> 配置中 <code>allow_connect</code> 为真，否则返回 <code>NGX_HTTP_NOT_ALLOWED</code>（405）。原版 0.0.7 在解析 <code>proxy_connect;</code> 时只设置模块自己的 <code>accept_connect</code>，缺少核心需要的 <code>allow_connect</code>，请求因此在进入代理处理阶段前被拒绝。</p>
-          <p>仓库的 <a href="../../docker/patches/proxy_connect/proxy_connect_rewrite_130.patch">Nginx 核心补丁</a> 与社区标签 <code>1.30.1</code> 的 <code>proxy_connect_rewrite_103001.patch</code> 字节一致。缺失的模块改动来自社区提交 <code>9fb5e1e8b3d2483ef686b2cf5f440550ed823f9f</code>。</p>
+          <p>仓库的 <code>proxy_connect_rewrite_130.patch</code> 与社区标签 <code>1.30.1</code> 的 <code>proxy_connect_rewrite_103001.patch</code> 字节一致。缺失的模块改动来自社区提交 <code>9fb5e1e8b3d2483ef686b2cf5f440550ed823f9f</code>。</p>
 
-          <h4>修复</h4>
-          <p><a href="../../build.sh">build.sh</a> 在启用 CONNECT 模块且 Nginx 版本为 1.30.x 时，给已解压的 0.0.7 模块源码应用 <a href="../../docker/patches/proxy_connect/proxy_connect_allow_connect_130.patch">模块补丁</a>。补丁在 <code>ngx_http_proxy_connect()</code> 解析配置指令时设置当前 <code>server</code> 的核心标志。重新编译后，<code>nginx.conf</code> 继续使用 <code>proxy_connect;</code>。</p>
-          <pre><code>cscf = ngx_http_conf_get_module_srv_conf(cf, ngx_http_core_module);
+          <h4 id="nginx-130-connect-fix">修复原理</h4>
+          <ol>
+            <li>构建时，<code>build.sh</code> 先应用现有的 Nginx 核心补丁。启用 CONNECT 模块且版本为 1.30.x 时，再把 <code>proxy_connect_allow_connect_130.patch</code> 应用到已经解压的 0.0.7 模块源码，之后再配置和编译。</li>
+            <li>新二进制在启动或重载配置时，<code>ngx_http_proxy_connect()</code> 解析当前 <code>server</code> 的 <code>proxy_connect;</code>。它取得这个虚拟主机的核心配置并设置 <code>allow_connect = 1</code>，同时保留原有的模块标志 <code>accept_connect = 1</code>。</li>
+            <li>收到 HTTP/1.1 CONNECT 后，<code>ngx_http_process_request_header()</code> 读取所选虚拟主机的 <code>allow_connect</code>。通过核心检查后，请求进入模块处理，由模块检查允许的目标端口并建立到目标的 TCP 隧道。未配置 <code>proxy_connect;</code> 的对照虚拟主机仍会返回 405。</li>
+          </ol>
+          <p>修复需要重新编译并使用新的 Nginx 二进制。<code>nginx.conf</code> 仍用 <code>proxy_connect;</code> 启用代理，<code>allow_connect</code> 是内部标志。</p>
+          <details>
+            <summary>查看模块补丁关键代码</summary>
+            <pre><code>cscf = ngx_http_conf_get_module_srv_conf(cf, ngx_http_core_module);
 if (cscf != NULL) {
     cscf-&gt;allow_connect = 1;
-}</code></pre>
+}
+
+pclcf = ngx_http_conf_get_module_loc_conf(cf, ngx_http_proxy_connect_module);
+pclcf-&gt;accept_connect = 1;</code></pre>
+          </details>
+          <details>
+            <summary>查看 build.sh 应用模块补丁的代码</summary>
+            <pre><code>case "${NGINX_VERSION}" in
+    1.30.*)
+        patch -d "${BASE_DIR}/nginx-modules/ngx_http_proxy_connect_module-${PROXY_CONNECT_VERSION}" -p1 \
+        &lt; "${BASE_DIR}/docker/patches/proxy_connect/proxy_connect_allow_connect_130.patch" || return
+        ;;
+esac</code></pre>
+          </details>
+          <p>GitHub 上的完整文件可查看<a href="https://github.com/1447443432/nginx-make/blob/c10d894d5c43f68404ce3a023df74ab584b2cd43/build.sh#L347">构建脚本</a>、<a href="https://github.com/1447443432/nginx-make/blob/c10d894d5c43f68404ce3a023df74ab584b2cd43/docker/patches/proxy_connect/proxy_connect_allow_connect_130.patch">模块补丁</a>和<a href="https://github.com/1447443432/nginx-make/blob/c10d894d5c43f68404ce3a023df74ab584b2cd43/docker/patches/proxy_connect/proxy_connect_rewrite_130.patch">Nginx 核心补丁</a>。</p>
 
           <h4>验证状态</h4>
           <ul>

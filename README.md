@@ -125,6 +125,12 @@ sha256sum -c nginx-*.sha256
 
 在 Linux 测试机上验证 CONNECT 隧道、HTTPS 响应、TLS 证书校验及 405 对照结果。见 [Nginx 1.30.8 验证指南](docs/verification/verify-nginx-1.30.8-connect.html) 和 [Nginx 1.31.11 验证指南](docs/verification/verify-nginx-1.31.11-connect.html)。
 
+如果 Orca 的本地文件预览无法跳转，在仓库根目录用 Python 启动文档预览，然后打开 [问题记录](http://127.0.0.1:8765/issues/)。
+
+```bash
+python -m http.server 8765 --bind 127.0.0.1 --directory docs
+```
+
 ## GitHub Actions
 
 支持：

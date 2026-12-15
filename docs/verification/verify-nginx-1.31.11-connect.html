@@ -33,7 +33,7 @@ ENABLE_PROXY_CONNECT=true bash build-nginx.sh arm64 1.31.11</code></pre>
     <p>安装包和同名的 <code>.sha256</code> 在 <code>output/</code>。复制到测试机时保持两个文件在同一目录。这里使用本仓库构建的安装包，官方 <code>ngx_http_tunnel_module</code> 使用 <code>tunnel_pass;</code>，有自己的<a href="https://nginx.org/en/docs/http/ngx_http_tunnel_module.html">配置说明</a>。</p>
 
     <h2>运行回环验证</h2>
-    <p>在 Linux 测试机使用 <a href="verify-nginx-connect.sh">同一份验证脚本</a>。示例假设在仓库根目录执行，安装包使用仓库默认的 glibc 2.17 构建环境。若输出文件名不同，用实际文件名并保持校验文件与之对应。</p>
+    <p>在 Linux 测试机使用同一份<a href="verify-nginx-connect.sh" download>验证脚本</a>。示例假设在仓库根目录执行，安装包使用仓库默认的 glibc 2.17 构建环境。若输出文件名不同，用实际文件名并保持校验文件与之对应。</p>
     <pre><code>bash docs/verification/verify-nginx-connect.sh \
   output/nginx-1.31.11-glibc2.17-amd64.tar.gz</code></pre>
     <p>在 arm64 测试机将文件名中的 <code>amd64</code> 改为 <code>arm64</code>。如果只上传了脚本、安装包和校验文件，在上传目录执行 <code>bash verify-nginx-connect.sh nginx-1.31.11-glibc2.17-amd64.tar.gz</code>。测试机需要 Bash、OpenSSL、curl、tar 和 GNU coreutils。</p>
@@ -58,7 +58,7 @@ PASS：CONNECT 隧道、HTTPS 响应、TLS 证书校验和 405 对照检查均�
     <h2>本次验证结果</h2>
     <p><time datetime="2026-12-14">2026-12-14</time>，<a href="https://github.com/1447443432/nginx-make/actions/runs/49201015781">完整发布运行 49201015781</a> 用默认配置构建了 1.31.11 的 amd64 和 arm64 安装包。两种架构均通过 SHA256 校验、<code>nginx -t</code>、CONNECT 和 TLS 实测。正常请求返回 <code>200 200 0</code>，对照监听返回 <code>405</code>，脚本打印了 <code>PASS</code>。Release 标签指向提交 <code>c206a4d</code>，HAP Webhook 返回 <code>status=1</code>，两种架构推送的 SHA256 均与 Release 一致。</p>
     <p>此前的独立验证运行 <a href="https://github.com/1447443432/nginx-make/actions/runs/49199060478">49199060478</a> 使用另外一次构建的同名候选包。复测正式发布版本时，以本页列出的 Release SHA256 为准。待用生产代理配置做现场复核。</p>
-    <p>官方 1.31.11 源码已通过仓库的 CONNECT 和 upstream check 补丁应用阶段。第三方模块编入后，<a href="../../docker/patches/proxy_connect/proxy_connect_rewrite_131.patch">1.31.x 补丁</a> 会跳过核心的 <code>allow_connect</code> 检查，CONNECT 是否启用由模块配置决定。</p>
+    <p>官方 1.31.11 源码已通过仓库的 CONNECT 和 upstream check 补丁应用阶段。第三方模块编入后，<code>proxy_connect_rewrite_131.patch</code> 会跳过核心的 <code>allow_connect</code> 检查，CONNECT 是否启用由模块配置决定。另见 <a href="verify-nginx-1.30.8-connect.html">1.30.8 验证指南</a>和<a href="../issues/index.html#nginx-130-connect-fix">1.30.x 的修复原理</a>。</p>
   </main>
 </body>
 </html>
