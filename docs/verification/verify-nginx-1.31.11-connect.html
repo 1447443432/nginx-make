@@ -16,6 +16,11 @@
     <h1>Nginx 1.31.11 正向代理 CONNECT 验证</h1>
     <p>截至 <time datetime="2026-12-14">2026-12-14</time>，<a href="https://nginx.org/en/download.html">Nginx 官方下载页</a>列出的主线版本为 1.31.11。本页验证本仓库编入的 <code>ngx_http_proxy_connect_module</code>，配置指令为 <code>proxy_connect;</code>。</p>
 
+    <h2 id="connect-module-choice">CONNECT 模块选择</h2>
+    <p>本项目的 1.31.11 安装包继续使用已通过 amd64 和 arm64 验证的第三方 <code>ngx_http_proxy_connect_module</code>，代理监听继续配置 <code>proxy_connect;</code>。<code>proxy_connect_allow</code> 按请求中的目标端口放行，未显式配置时仅允许 443 和 563。<a href="https://github.com/chobits/ngx_http_proxy_connect_module/blob/v0.0.7/README.md#proxy_connect_allow">第三方模块指令说明</a></p>
+    <p>官方开源 <code>tunnel_pass</code> 可用 <code>map</code> 按请求中的主机名和端口设置白名单，也可指定固定目标。请求主机名的白名单只检查客户端请求中的名称。按 DNS 解析后实际选中的目标 IP 或网段放行，需要在建立出站连接前检查该地址。Nginx 商业订阅的 <code>tunnel_allow_upstream</code> 支持在每次尝试连接上游前执行这项检查。<a href="https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#example">原生 CONNECT 配置示例</a>、<a href="https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_allow_upstream">上游地址检查说明</a></p>
+    <p>如需按实际目标 IP 或 CIDR 控制代理出站连接，可对代理实例或容器配置出站防火墙规则，两种模块都可沿用这层控制。将来升级 Nginx 时，如果第三方 CONNECT 补丁的维护成本上升，再评估迁移到官方模块。</p>
+
     <h2>获取 Release 安装包</h2>
     <p>从 <a href="https://github.com/1447443432/nginx-make/releases/tag/nginx-1.31.11">Nginx 1.31.11 Release</a> 下载对应架构的安装包和同名的 <code>.sha256</code> 文件。以下命令会把两种架构的安装包及校验文件放进一个新目录。</p>
     <pre><code>gh release download nginx-1.31.11 --repo 1447443432/nginx-make --pattern 'nginx-1.31.11-glibc2.17-*' --dir tmp/nginx-1.31.11-release</code></pre>
@@ -30,7 +35,7 @@ ENABLE_PROXY_CONNECT=true bash build-nginx.sh amd64 1.31.11
 
 # arm64
 ENABLE_PROXY_CONNECT=true bash build-nginx.sh arm64 1.31.11</code></pre>
-    <p>安装包和同名的 <code>.sha256</code> 在 <code>output/</code>。复制到测试机时保持两个文件在同一目录。这里使用本仓库构建的安装包，官方 <code>ngx_http_tunnel_module</code> 使用 <code>tunnel_pass;</code>，有自己的<a href="https://nginx.org/en/docs/http/ngx_http_tunnel_module.html">配置说明</a>。</p>
+    <p>安装包和同名的 <code>.sha256</code> 在 <code>output/</code>。复制到测试机时保持两个文件在同一目录。</p>
 
     <h2>运行回环验证</h2>
     <p>在 Linux 测试机使用同一份<a href="verify-nginx-connect.sh" download>验证脚本</a>。示例假设在仓库根目录执行，安装包使用仓库默认的 glibc 2.17 构建环境。若输出文件名不同，用实际文件名并保持校验文件与之对应。</p>
